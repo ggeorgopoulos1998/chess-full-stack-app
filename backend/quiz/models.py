@@ -2,6 +2,7 @@ import secrets
 import uuid
 
 from django.db import models
+from cloudinary.models import CloudinaryField
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 
@@ -26,9 +27,11 @@ class Question(models.Model):
         related_name="questions",
     )
     text = models.TextField()
-    image = models.ImageField(
-        upload_to="quiz/questions/",
+    image = CloudinaryField(
+        "image",
+        folder="quiz/questions",
         blank=True,
+        null=True,
     )
     order = models.PositiveIntegerField(default=1)
     time_limit = models.PositiveIntegerField(
