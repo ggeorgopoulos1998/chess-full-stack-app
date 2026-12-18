@@ -1,0 +1,628 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Arena | ΑΣΟΠ ΔΙΑΣ</title>
+
+<style>
+:root{
+    --primary:#2b2118;
+    --brown:#8b4513;
+    --accent:#f28c28;
+    --accent-dark:#d96f12;
+    --bg:#fff8f1;
+    --card:#ffffff;
+    --text:#1f2933;
+    --muted:#6b5f55;
+    --border:#f0ddc8;
+    --shadow:0 10px 30px rgba(70,40,10,.08);
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    font-family:Inter,Arial,sans-serif;
+    background:linear-gradient(180deg,#fff3e5,#fffaf5);
+    color:var(--text);
+    min-height:100vh;
+}
+
+.topbar{
+    background:linear-gradient(135deg,#2b2118,#8b4513);
+    color:white;
+    padding:18px 0;
+    border-bottom:4px solid var(--accent);
+}
+
+.header-inner{
+    max-width:1100px;
+    margin:auto;
+    padding:0 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+}
+
+.brand{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    color:white;
+    text-decoration:none;
+}
+
+.brand img{
+    width:58px;
+    height:58px;
+    object-fit:contain;
+    background:white;
+    border-radius:10px;
+    padding:4px;
+}
+
+.brand-name{
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:-.4px;
+}
+
+.brand-subtitle{
+    margin-top:4px;
+    font-size:13px;
+    color:#f0d9c4;
+}
+
+.nav-link{
+    font-size:14px;
+    color:white;
+    text-decoration:none;
+    font-weight:600;
+}
+
+main{
+    max-width:1100px;
+    padding:30px 24px 50px;
+    margin:auto;
+}
+
+a{color:inherit;text-decoration:none}
+
+.panel{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:28px;
+    margin-bottom:18px;
+    box-shadow:var(--shadow);
+}
+
+h1{
+    font-size:clamp(28px,4vw,48px);
+    line-height:1.2;
+    letter-spacing:-1px;
+    color:var(--primary);
+    margin:18px 0;
+}
+
+h2{
+    font-size:clamp(22px,3vw,30px);
+    color:var(--brown);
+}
+
+h3{margin:8px 0}
+
+p{line-height:1.6}
+
+.muted{color:var(--muted)}
+.center{text-align:center}
+
+button,.btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border:0;
+    border-radius:10px;
+    padding:15px 26px;
+    font:inherit;
+    font-weight:700;
+    cursor:pointer;
+    background:var(--accent);
+    color:var(--primary);
+    transition:background .15s,transform .15s;
+}
+
+button:hover:not(:disabled),.btn:hover{
+    background:#ffa647;
+    transform:translateY(-1px);
+}
+
+button:disabled{
+    cursor:default;
+    opacity:.7;
+}
+
+.secondary{
+    background:#fff1df;
+    color:var(--brown);
+    border:1px solid var(--border);
+}
+
+input{
+    width:100%;
+    padding:15px;
+    border:1px solid #e7d6c2;
+    border-radius:10px;
+    background:#fff;
+    color:var(--primary);
+    font:inherit;
+    margin:8px 0 18px;
+}
+
+input:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px #f28c2826;
+}
+
+label{font-weight:700}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+}
+
+.pin{
+    font-size:clamp(48px,10vw,100px);
+    font-weight:900;
+    letter-spacing:8px;
+    color:var(--brown);
+    font-variant-numeric:tabular-nums;
+    line-height:1.3;
+}
+
+.choice{
+    background:#fff7ed;
+    border:2px solid #ecd8c0;
+    color:var(--primary);
+    min-height:96px;
+    text-align:left;
+    justify-content:flex-start;
+    width:100%;
+    font-size:21px;
+    gap:15px;
+    padding:18px;
+}
+
+.choice strong{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--brown);
+    color:white;
+    width:40px;
+    height:40px;
+    min-width:40px;
+    border-radius:8px;
+}
+
+.choice:hover:not(:disabled){
+    background:#ffedd5;
+    border-color:var(--accent);
+}
+
+.choice.correct{
+    background:#e4f6e9;
+    border-color:#198754;
+    opacity:1;
+}
+
+.choice.correct strong{
+    background:#198754;
+}
+
+.choice.incorrect{
+    opacity:.45;
+}
+
+.stats{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    font-size:14px;
+    font-weight:600;
+}
+
+.timer{
+    font-size:38px;
+    font-weight:900;
+    color:var(--brown);
+    font-variant-numeric:tabular-nums;
+}
+
+.track{
+    height:8px;
+    background:#f3e7d9;
+    border-radius:8px;
+    overflow:hidden;
+}
+
+.bar{
+    height:100%;
+    background:var(--accent);
+    transition:width .4s;
+}
+
+.rank{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:16px;
+    margin-bottom:8px;
+    background:#fffaf4;
+    border:1px solid var(--border);
+    border-radius:10px;
+    gap:12px;
+    overflow-wrap:anywhere;
+}
+
+.rank:first-child{
+    background:#fff0d6;
+    border-color:#f1c47b;
+    color:var(--brown);
+    font-size:22px;
+    font-weight:800;
+}
+
+.chip{
+    display:inline-block;
+    background:#fff1df;
+    color:var(--brown);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 18px;
+    margin:5px;
+    font-weight:600;
+    overflow-wrap:anywhere;
+}
+
+.error{color:#b42318}
+
+img.question-image{
+    max-width:100%;
+    max-height:300px;
+    border-radius:12px;
+}
+
+#personal{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 20px;
+}
+
+#personal h2{margin:0}
+
+#lobby{
+    padding:38px 24px;
+    border-top:5px solid var(--accent);
+}
+
+#action{
+    min-width:240px;
+    font-size:18px;
+}
+
+#feedback{
+    font-size:17px;
+    font-weight:700;
+    color:var(--brown);
+}
+
+[hidden]{display:none!important}
+
+@media(max-width:600px){
+    .header-inner{padding:0 16px}
+    .brand img{width:44px;height:44px}
+    .brand-name{font-size:18px}
+    .brand-subtitle{font-size:11px}
+    .nav-link{font-size:12px}
+    main{padding:20px 14px}
+    .panel{padding:20px 16px}
+    .choice{
+        font-size:16px;
+        min-height:85px;
+        padding:12px;
+        gap:8px;
+    }
+    .choice strong{
+        width:28px;
+        height:28px;
+        min-width:28px;
+    }
+    .grid{gap:10px}
+    .pin{letter-spacing:5px}
+    #personal{padding:10px 16px}
+    #personal h2{font-size:20px}
+}
+
+
+/* ASOP DIAS Quiz Arena - Visual refinement */
+
+:root {
+    --primary: #2b2118;
+    --brown: #784319;
+    --accent: #f29a38;
+    --bg: #f7f4ef;
+    --border: #e8dfd3;
+    --shadow: 0 6px 24px rgba(43,33,24,.06);
+}
+
+body {
+    background: var(--bg);
+    font-family: system-ui, -apple-system, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.topbar {
+    background: #2b2118;
+    border-bottom: 3px solid var(--accent);
+    padding: 14px 0;
+}
+
+.brand img {
+    border-radius: 6px;
+}
+
+main {
+    padding-top: 32px;
+}
+
+.panel {
+    border-radius: 14px;
+    padding: 30px;
+    box-shadow: var(--shadow);
+}
+
+h1, h2, h3 {
+    letter-spacing: -.5px;
+    overflow-wrap: anywhere;
+}
+
+button, .btn {
+    min-height: 48px;
+    border-radius: 8px;
+    font-weight: 750;
+}
+
+button:focus-visible,
+.btn:focus-visible {
+    outline: 3px solid var(--brown);
+    outline-offset: 3px;
+}
+
+.secondary {
+    background: #f5eee4;
+}
+
+#lobby {
+    padding: 42px 28px;
+}
+
+.pin {
+    color: var(--primary);
+    background: #f5eee4;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    max-width: 620px;
+    margin: 20px auto;
+    padding: 14px;
+    letter-spacing: .13em;
+    font-size: clamp(42px, 9vw, 88px);
+}
+
+.chip {
+    background: #f6f1e9;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.stats {
+    font-size: 14px;
+    letter-spacing: .2px;
+}
+
+.timer {
+    background: var(--primary);
+    color: #fff;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: clamp(18px, 3vw, 34px);
+}
+
+.track {
+    height: 12px;
+    background: #eae3db;
+    margin-top: 16px;
+}
+
+.bar {
+    background: #ef982f;
+}
+
+#question {
+    font-size: clamp(24px, 3.4vw, 38px);
+    margin: 24px 0;
+}
+
+img.question-image {
+    margin-bottom: 22px;
+    object-fit: contain;
+    max-height: 280px;
+}
+
+.choice {
+    background: #fff;
+    border: 2px solid #e6ddd1;
+    color: var(--primary);
+    min-height: 84px;
+    border-radius: 10px;
+    font-size: clamp(16px, 2vw, 21px);
+    overflow-wrap: anywhere;
+}
+
+.choice strong {
+    background: #2b2118;
+    border-radius: 6px;
+}
+
+.choice:disabled:not(.incorrect) {
+    opacity: 1;
+}
+
+.choice.correct {
+    background: #e9f6ed;
+    border-color: #27864a;
+}
+
+.choice.correct strong {
+    background: #27864a;
+}
+
+.choice.incorrect {
+    opacity: .48;
+}
+
+.rank {
+    background: #faf8f4;
+    min-height: 65px;
+    padding: 18px 22px;
+    font-variant-numeric: tabular-nums;
+}
+
+.rank:first-child {
+    background: #fff1d2;
+    border: 1px solid #d5ab52;
+    border-left: 5px solid #b68b36;
+}
+
+.rank:nth-child(2) {
+    background: #f0f2f4;
+    border-left: 5px solid #89939d;
+}
+
+.rank:nth-child(3) {
+    background: #f9eee4;
+    border-left: 5px solid #ad794c;
+}
+
+.rank strong {
+    white-space: nowrap;
+    font-size: 16px;
+}
+
+#personal {
+    background: var(--primary);
+    color: #fff;
+}
+
+#personal .muted {
+    color: #e4d7c8;
+}
+
+#personal h2 {
+    color: #f9b565;
+}
+
+#action {
+    min-height: 56px;
+    margin-bottom: 20px;
+}
+
+#finish {
+    border-top: 4px solid var(--accent);
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 18px 12px 30px;
+    }
+
+    .panel {
+        padding: 20px 16px;
+    }
+
+    #choices {
+        grid-template-columns: 1fr;
+    }
+
+    .choice {
+        min-height: 64px;
+        padding: 12px;
+    }
+
+    .pin {
+        letter-spacing: .08em;
+    }
+
+    .timer {
+        padding: 8px 12px;
+    }
+
+    #action {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .rank {
+        padding: 14px 12px;
+        font-size: 16px;
+    }
+
+    .rank:first-child {
+        font-size: 18px;
+    }
+
+    img.question-image {
+        max-height: 180px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="header-inner">
+        <a class="brand" href="{% url 'quiz:home' %}">
+            <img src="{% static 'images/asop_dias_logo.png' %}"
+                 alt="ΑΣΟΠ ΔΙΑΣ">
+            <div>
+                <div class="brand-name">ΑΣΟΠ ΔΙΑΣ</div>
+                <div class="brand-subtitle">Quiz Arena</div>
+            </div>
+        </a>
+        <a class="nav-link" href="/tournaments/">
+            Κεντρική σελίδα
+        </a>
+    </div>
+</header>
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+</body>
+</html>

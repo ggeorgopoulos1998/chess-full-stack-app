@@ -6,6 +6,7 @@ from django.conf.urls.static import static
 from tournaments.payments import stripe_webhook
 
 urlpatterns = [
+    path("quiz/", include("quiz.urls")),
     path("admin/", admin.site.urls),
     path("tournaments/", include("tournaments.urls")),
     path("trainings/", include("trainings.urls")),

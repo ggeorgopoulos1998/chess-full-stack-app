@@ -1,0 +1,321 @@
+{% extends "quiz/base.html" %}
+{% block content %}
+
+<form hidden>{% csrf_token %}</form>
+
+<div class="stats">
+    <span class="muted">
+        {% if is_host %}ΔΙΟΡΓΑΝΩΤΗΣ{% else %}{{ player.nickname }}{% endif %}
+    </span>
+    <span class="muted">PIN {{ game.pin }}</span>
+</div>
+
+<h2 id="title">{{ game.quiz.title }}</h2>
+
+<div id="personal" class="panel center" hidden>
+    <span class="muted">Η βαθμολογία σου</span>
+    <h2 id="score">0</h2>
+</div>
+
+<section id="lobby" class="panel center" hidden>
+    <p class="muted">ΚΩΔΙΚΟΣ ΠΑΙΧΝΙΔΙΟΥ</p>
+    <div class="pin">{{ game.pin }}</div>
+
+    {% if is_host %}
+    <p>Οι παίκτες συνδέονται από τη σελίδα συμμετοχής.</p>
+    <a class="btn secondary" href="{% url 'quiz:join' %}" target="_blank">
+        Σελίδα συμμετοχής
+    </a>
+    {% else %}
+    <h2>Είσαι μέσα!</h2>
+    <p>Περιμένουμε τον διοργανωτή να ξεκινήσει.</p>
+    {% endif %}
+
+    <h2><span id="player-count">0 παίκτες</span></h2>
+    <div id="players"></div>
+</section>
+
+<section id="question-panel" class="panel" hidden>
+    <div class="stats">
+        <h3 id="progress"></h3>
+        <div class="timer" id="timer"></div>
+    </div>
+    <div class="track"><div id="bar" class="bar"></div></div>
+
+    <h1 id="question"></h1>
+
+    <div class="center">
+        <img id="question-image" class="question-image" alt="Εικόνα ερώτησης" hidden>
+    </div>
+
+    <div class="grid" id="choices"></div>
+    <p class="center" id="feedback" aria-live="polite"></p>
+</section>
+
+<section id="results" class="panel" hidden>
+    <h2 id="results-title">Κατάταξη</h2>
+    <div id="leaderboard"></div>
+</section>
+
+{% if is_host %}
+<section class="center">
+    <button id="action" disabled hidden>Έναρξη παιχνιδιού</button>
+</section>
+{% endif %}
+
+<div id="finish" class="panel center" hidden>
+
+    <h1>Το παιχνίδι ολοκληρώθηκε!</h1>
+    <p>Συγχαρητήρια σε όλους τους παίκτες!</p>
+    {% if is_host %}
+    <a class="btn" href="{% url 'quiz:manage' %}">
+        Πίσω στη διαχείριση
+    </a>
+    {% else %}
+    <a class="btn" href="{% url 'quiz:home' %}">
+        Νέα συμμετοχή
+    </a>
+    {% endif %}
+</div>
+
+<p id="error" class="error center" role="alert"></p>
+
+<script>
+const HOST = {% if is_host %}true{% else %}false{% endif %};
+const STATE = "{% url 'quiz:state' game.pin %}";
+const ADVANCE = "{% url 'quiz:advance' game.pin %}";
+const ANSWER = "{% url 'quiz:answer' game.pin %}";
+const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+const $ = id => document.getElementById(id);
+
+let current = null;
+let busy = false;
+let polling = false;
+let submittedQuestion = null;
+
+async function post(url, data) {
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": csrf,
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams(data)
+    });
+    if (!response.ok) {
+        let message = "Η ενέργεια δεν ολοκληρώθηκε.";
+        try {
+            const result = await response.json();
+            message = result.error || message;
+        } catch (_) {}
+        throw new Error(message);
+    }
+    return response.json();
+}
+
+function show(id, visible) {
+    $(id).hidden = !visible;
+}
+
+function render(data) {
+    current = data;
+    const q = data.question;
+    const lobby = data.status === "lobby";
+    const question = data.status === "question";
+    const results = data.status === "results";
+    const finished = data.status === "finished";
+
+    $("title").textContent = data.title;
+
+    show("lobby", lobby);
+    show("question-panel", question || results);
+    show("results", results || finished);
+    show("finish", finished);
+    show("personal", !HOST);
+
+    if (!HOST) {
+        $("score").textContent = data.score + " πόντοι";
+    }
+
+    if (lobby) {
+        $("player-count").textContent =
+            data.player_count + (data.player_count === 1 ? " παίκτης" : " παίκτες");
+        $("players").replaceChildren();
+
+        data.leaderboard.forEach(player => {
+            const chip = document.createElement("span");
+            chip.className = "chip";
+            chip.textContent = player.nickname;
+            $("players").appendChild(chip);
+        });
+    }
+
+    if (q) {
+        $("progress").textContent =
+            `Ερώτηση ${q.number} / ${data.total_questions}`;
+
+        $("timer").textContent = question ? data.remaining + "s" : "Τέλος χρόνου";
+        $("bar").style.width = question
+            ? (100 * data.remaining / q.time_limit) + "%"
+            : "0%";
+
+        $("question").textContent = q.text;
+
+        show("question-image", Boolean(q.image));
+        if (q.image) $("question-image").src = q.image;
+
+        $("choices").replaceChildren();
+
+        q.choices.forEach((choice, index) => {
+            const btn = document.createElement("button");
+            btn.className = "choice";
+
+            const letter = document.createElement("strong");
+            letter.textContent = String.fromCharCode(65 + index);
+            btn.appendChild(letter);
+            btn.appendChild(document.createTextNode(choice.text));
+
+            btn.disabled = HOST || !question || data.answered ||
+                busy || submittedQuestion === q.id;
+
+            if (results) {
+                btn.classList.add(
+                    data.correct_choices.includes(choice.id)
+                    ? "correct" : "incorrect"
+                );
+            }
+
+            btn.onclick = () => answer(q.id, choice.id);
+            $("choices").appendChild(btn);
+        });
+
+        if (HOST) {
+            $("feedback").textContent = results
+                ? "Η σωστή απάντηση επισημαίνεται με πράσινο."
+                : `${data.answer_count} / ${data.player_count} απάντησαν`;
+        } else if (results) {
+            $("feedback").textContent = !data.answered
+                ? "Δεν υποβλήθηκε απάντηση."
+                : data.correct
+                    ? `Σωστά! +${data.points} πόντοι`
+                    : "Λάθος απάντηση — πάμε στην επόμενη!";
+        } else {
+            $("feedback").textContent =
+                data.answered || submittedQuestion === q.id
+                    ? "Η απάντησή σου καταχωρίστηκε!"
+                    : "Επίλεξε τη σωστή απάντηση.";
+        }
+    }
+
+    if (results || finished) {
+        $("results-title").textContent = finished
+            ? "Τελική κατάταξη"
+            : "Ζωντανή κατάταξη";
+
+        $("leaderboard").replaceChildren();
+
+        data.leaderboard.forEach((player, index) => {
+            const row = document.createElement("div");
+            row.className = "rank";
+
+            const name = document.createElement("span");
+            name.textContent =
+                `${index + 1}.` +
+                " " + player.nickname;
+
+            const score = document.createElement("strong");
+            score.textContent = player.score + " πόντοι";
+
+            row.append(name, score);
+            $("leaderboard").appendChild(row);
+        });
+    }
+
+    if (HOST) {
+        const action = $("action");
+        action.hidden = finished;
+        action.disabled = busy;
+
+        action.textContent = lobby
+            ? "Έναρξη παιχνιδιού"
+            : question
+                ? "Αποκάλυψη απάντησης"
+                : q && q.number === data.total_questions
+                    ? "Τελικά αποτελέσματα"
+                    : "Επόμενη ερώτηση";
+    }
+}
+
+async function refresh() {
+    if (polling || busy) return;
+    polling = true;
+
+    try {
+        const response = await fetch(
+            STATE + "?role=" + (HOST ? "host" : "player"),
+            {cache: "no-store"}
+        );
+
+        if (!response.ok) throw new Error("Πρόβλημα σύνδεσης.");
+        const data = await response.json();
+
+        if (!busy) {
+            render(data);
+            $("error").textContent = "";
+        }
+    } catch (e) {
+        $("error").textContent = e.message;
+    } finally {
+        polling = false;
+    }
+}
+
+async function answer(questionId, choiceId) {
+    if (busy || submittedQuestion === questionId) return;
+
+    busy = true;
+    render(current);
+
+    try {
+        await post(ANSWER, {
+            question_id: questionId,
+            choice_id: choiceId
+        });
+        submittedQuestion = questionId;
+    } catch (e) {
+        $("error").textContent = e.message;
+    } finally {
+        busy = false;
+        render(current);
+        await refresh();
+    }
+}
+
+if (HOST) {
+    $("action").onclick = async () => {
+        if (busy || !current) return;
+
+        busy = true;
+        $("action").disabled = true;
+
+        try {
+            await post(ADVANCE, {
+                action: current.status === "question" ? "reveal" : "next",
+                expected_question: current.question
+                    ? current.question.id
+                    : ""
+            });
+        } catch (e) {
+            $("error").textContent = e.message;
+        } finally {
+            busy = false;
+            await refresh();
+        }
+    };
+}
+
+refresh();
+setInterval(refresh, 1000);
+</script>
+
+{% endblock %}

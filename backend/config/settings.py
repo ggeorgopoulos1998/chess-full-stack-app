@@ -19,6 +19,7 @@ CSRF_TRUSTED_ORIGINS = os.environ.get(
 ).split(",")
 
 INSTALLED_APPS = [
+    "quiz.apps.QuizConfig",
     "tournaments",
     "trainings",
     "accounts",

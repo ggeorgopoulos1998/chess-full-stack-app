@@ -1,0 +1,35 @@
+{% extends "quiz/base.html" %}
+{% block content %}
+
+<section class="panel" style="max-width:440px;margin:auto">
+    <div class="center">
+
+        <h2>Μπες στο παιχνίδι</h2>
+        <p class="muted">Εισάγετε τον κωδικό του διοργανωτή.</p>
+    </div>
+
+    {% if message %}
+    <p class="error">{{ message }}</p>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        <label for="pin">Κωδικός παιχνιδιού</label>
+        <input id="pin" name="pin" placeholder="000000"
+               inputmode="numeric" pattern="[0-9]{6}"
+               maxlength="6" required
+               style="text-align:center;font-size:28px;letter-spacing:5px">
+
+        <label for="nickname">Όνομα παίκτη</label>
+        <input id="nickname" name="nickname"
+               placeholder="Το nickname σου"
+               maxlength="40" required>
+
+        <button style="width:100%" type="submit">
+            Συμμετοχή
+        </button>
+    </form>
+</section>
+
+{% endblock %}

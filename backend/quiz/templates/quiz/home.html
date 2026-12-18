@@ -1,0 +1,44 @@
+{% extends "quiz/base.html" %}
+{% block content %}
+
+<section class="panel center">
+
+    <p class="muted">ΑΣΟΠ ΔΙΑΣ · LIVE QUIZ</p>
+    <h1>Η γνώση είναι παιχνίδι.</h1>
+    <p class="muted">
+        Δοκίμασε τις γνώσεις σου και ανταγωνίσου τους φίλους σου ζωντανά!
+    </p>
+    <a class="btn" href="{% url 'quiz:join' %}">
+        Συμμετοχή στο παιχνίδι
+    </a>
+</section>
+
+{% if user.is_staff %}
+<h2>Πίνακας διοργανωτή</h2>
+
+{% for quiz in quizzes %}
+<section class="panel">
+    <h2>{{ quiz.title }}</h2>
+    <p class="muted">{{ quiz.description }}</p>
+    <p>{{ quiz.questions.count }} ερωτήσεις</p>
+
+    <form method="post" action="{% url 'quiz:create' quiz.id %}">
+        {% csrf_token %}
+        <button type="submit">Έναρξη Live Quiz</button>
+    </form>
+</section>
+{% empty %}
+<p>Δεν υπάρχουν διαθέσιμα quiz.</p>
+{% endfor %}
+
+<a class="btn secondary" href="/admin/quiz/quiz/">Διαχείριση Quiz</a>
+
+{% else %}
+<div class="center">
+    <a class="muted" href="/admin/login/?next=/quiz/">
+        Σύνδεση διοργανωτή
+    </a>
+</div>
+{% endif %}
+
+{% endblock %}

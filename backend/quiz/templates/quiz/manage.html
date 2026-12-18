@@ -1,0 +1,95 @@
+{% extends "quiz/base.html" %}
+{% block content %}
+
+<div class="stats">
+    <span class="muted">ΠΙΝΑΚΑΣ ΔΙΟΡΓΑΝΩΤΗ</span>
+    <span class="muted">{{ user.get_username }}</span>
+</div>
+
+<h1>Διαχείριση Quiz</h1>
+<p class="muted">
+    Δημιουργία, οργάνωση και διεξαγωγή ζωντανών παιχνιδιών.
+</p>
+
+<div class="grid">
+    <section class="panel">
+        <p class="muted">Διαθέσιμα Quiz</p>
+        <h1>{{ quiz_count }}</h1>
+    </section>
+
+    <section class="panel">
+        <p class="muted">Σύνολο ερωτήσεων</p>
+        <h1>{{ question_count }}</h1>
+    </section>
+</div>
+
+{% if active_games %}
+<h2>Ενεργά παιχνίδια</h2>
+
+{% for game in active_games %}
+<section class="panel">
+    <div class="stats">
+        <div>
+            <h3>{{ game.quiz.title }}</h3>
+            <p class="muted">
+                PIN: <strong>{{ game.pin }}</strong>
+                · {{ game.players.count }} συμμετοχές
+            </p>
+        </div>
+
+        <a class="btn secondary"
+           href="{% url 'quiz:host' game.pin %}">
+            Συνέχεια παιχνιδιού
+        </a>
+    </div>
+</section>
+{% endfor %}
+{% endif %}
+
+<div class="stats" style="margin:22px 0">
+    <h2>Βιβλιοθήκη Quiz</h2>
+    <a class="btn secondary" href="/admin/quiz/quiz/add/">
+        Δημιουργία Quiz
+    </a>
+</div>
+
+{% for quiz in quizzes %}
+<section class="panel" style="border-left:4px solid var(--accent)">
+
+    <h2 style="margin-top:0">{{ quiz.title }}</h2>
+
+    <p class="muted">{{ quiz.description }}</p>
+
+    <p><strong>{{ quiz.questions.count }}</strong> ερωτήσεις</p>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+
+        <form method="post" action="{% url 'quiz:create' quiz.id %}">
+            {% csrf_token %}
+            <button type="submit">Δημιουργία παιχνιδιού</button>
+        </form>
+
+        <a class="btn secondary"
+           href="/admin/quiz/quiz/{{ quiz.id }}/change/">
+            Επεξεργασία
+        </a>
+
+    </div>
+</section>
+{% empty %}
+<section class="panel">
+    Δεν υπάρχουν διαθέσιμα quiz.
+</section>
+{% endfor %}
+
+<div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
+    <a class="btn secondary" href="/admin/quiz/">
+        Διαχείριση περιεχομένου
+    </a>
+
+    <a class="btn secondary" href="{% url 'quiz:join' %}" target="_blank">
+        Σελίδα παικτών
+    </a>
+</div>
+
+{% endblock %}
